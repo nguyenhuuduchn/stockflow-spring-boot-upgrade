@@ -1,15 +1,15 @@
 package com.example.stockflow.web;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.batch.core.Job;
-import org.springframework.batch.core.JobExecution;
-import org.springframework.batch.core.JobParameters;
-import org.springframework.batch.core.JobParametersBuilder;
-import org.springframework.batch.core.JobParametersInvalidException;
-import org.springframework.batch.core.launch.JobLauncher;
-import org.springframework.batch.core.repository.JobExecutionAlreadyRunningException;
-import org.springframework.batch.core.repository.JobInstanceAlreadyCompleteException;
-import org.springframework.batch.core.repository.JobRestartException;
+import org.springframework.batch.core.job.Job;
+import org.springframework.batch.core.job.JobExecution;
+import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
+import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
+import org.springframework.batch.core.launch.JobOperator;
+import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
+import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
+import org.springframework.batch.core.launch.JobRestartException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +27,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminJobController {
 
-    private final JobLauncher jobLauncher;
+    private final JobOperator jobOperator;
     private final Job lowStockReportJob;
 
     /** Runs the low-stock report for the given date (default: today). */
@@ -36,12 +36,12 @@ public class AdminJobController {
     public Map<String, Object> runLowStockReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date)
             throws JobExecutionAlreadyRunningException, JobRestartException,
-            JobInstanceAlreadyCompleteException, JobParametersInvalidException {
+            JobInstanceAlreadyCompleteException, InvalidJobParametersException {
         LocalDate reportDate = date != null ? date : LocalDate.now();
         JobParameters parameters = new JobParametersBuilder()
                 .addString("date", reportDate.toString())
                 .toJobParameters();
-        JobExecution execution = jobLauncher.run(lowStockReportJob, parameters);
+        JobExecution execution = jobOperator.start(lowStockReportJob, parameters);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("jobExecutionId", execution.getId());
         body.put("date", reportDate.toString());

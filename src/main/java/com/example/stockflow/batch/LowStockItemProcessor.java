@@ -1,7 +1,7 @@
 package com.example.stockflow.batch;
 
 import com.example.stockflow.domain.StockItem;
-import org.springframework.batch.item.ItemProcessor;
+import org.springframework.batch.infrastructure.item.ItemProcessor;
 import org.springframework.stereotype.Component;
 
 @Component
