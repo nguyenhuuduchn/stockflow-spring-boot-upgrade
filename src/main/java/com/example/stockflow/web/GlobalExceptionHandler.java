@@ -9,6 +9,7 @@ import org.springframework.batch.core.repository.JobExecutionAlreadyRunningExcep
 import org.springframework.batch.core.repository.JobInstanceAlreadyCompleteException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -45,7 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-                                                                  HttpHeaders headers, HttpStatus status,
+                                                                  HttpHeaders headers, HttpStatusCode status,
                                                                   WebRequest request) {
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
@@ -58,8 +59,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     /** Every other Spring MVC exception also gets an ErrorResponse body. */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
-                                                             HttpStatus status, WebRequest request) {
-        return new ResponseEntity<>(body(status, status.name(), ex.getMessage(), request), headers, status);
+                                                             HttpStatusCode status, WebRequest request) {
+        HttpStatus resolved = HttpStatus.resolve(status.value());
+        String code = resolved != null ? resolved.name() : String.valueOf(status.value());
+        return new ResponseEntity<>(body(status, code, ex.getMessage(), request), headers, status);
     }
 
     private static ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message,
@@ -68,7 +71,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).body(body(status, code, message, request));
     }
 
-    private static ErrorResponse body(HttpStatus status, String code, String message, WebRequest request) {
+    private static ErrorResponse body(HttpStatusCode status, String code, String message, WebRequest request) {
         String path = request instanceof ServletWebRequest
                 ? ((ServletWebRequest) request).getRequest().getRequestURI()
                 : null;
