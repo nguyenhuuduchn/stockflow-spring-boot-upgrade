@@ -1,15 +1,15 @@
 package com.example.stockflow.autoconfigure;
 
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 /**
- * Registered ONLY through META-INF/spring.factories (upgrade trap #6); Boot's
- * AutoConfigurationExcludeFilter keeps component scanning from picking it up.
+ * Registered through META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports.
+ * {@code @AutoConfiguration} also keeps component scanning from picking it up as a regular configuration.
  */
-@Configuration
+@AutoConfiguration
 @ConditionalOnProperty("app.audit.enabled")
 public class AuditAutoConfiguration {
 
