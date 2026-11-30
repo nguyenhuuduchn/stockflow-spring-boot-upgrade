@@ -2,13 +2,12 @@ package com.example.stockflow.batch;
 
 import com.example.stockflow.config.AppProperties;
 import com.example.stockflow.domain.StockItem;
-import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
-import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
-import org.springframework.batch.core.configuration.annotation.JobBuilderFactory;
-import org.springframework.batch.core.configuration.annotation.StepBuilderFactory;
 import org.springframework.batch.core.configuration.annotation.StepScope;
+import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.item.database.JpaPagingItemReader;
 import org.springframework.batch.item.database.builder.JpaPagingItemReaderBuilder;
 import org.springframework.batch.item.file.FlatFileItemWriter;
@@ -17,34 +16,35 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import jakarta.persistence.EntityManagerFactory;
 import java.nio.file.Paths;
 
-/** Uses JobBuilderFactory / StepBuilderFactory and @EnableBatchProcessing defaults (upgrade trap #12). */
+/**
+ * Spring Batch 5 style: builders take the JobRepository / transaction manager explicitly, and there is no
+ * {@code @EnableBatchProcessing}, so Spring Boot's batch auto-configuration (schema init, job runner) stays on.
+ */
 @Configuration
-@EnableBatchProcessing
-@RequiredArgsConstructor
 public class LowStockJobConfig {
 
     public static final String JOB_NAME = "lowStockReportJob";
 
-    private final JobBuilderFactory jobBuilderFactory;
-    private final StepBuilderFactory stepBuilderFactory;
-
     @Bean
-    public Job lowStockReportJob(Step lowStockReportStep) {
-        return jobBuilderFactory.get(JOB_NAME)
+    public Job lowStockReportJob(JobRepository jobRepository, Step lowStockReportStep) {
+        return new JobBuilder(JOB_NAME, jobRepository)
                 .start(lowStockReportStep)
                 .build();
     }
 
     @Bean
-    public Step lowStockReportStep(JpaPagingItemReader<StockItem> lowStockReader,
+    public Step lowStockReportStep(JobRepository jobRepository,
+                                   PlatformTransactionManager transactionManager,
+                                   JpaPagingItemReader<StockItem> lowStockReader,
                                    LowStockItemProcessor processor,
                                    FlatFileItemWriter<LowStockLine> lowStockWriter) {
-        return stepBuilderFactory.get("lowStockReportStep")
-                .<StockItem, LowStockLine>chunk(100)
+        return new StepBuilder("lowStockReportStep", jobRepository)
+                .<StockItem, LowStockLine>chunk(100, transactionManager)
                 .reader(lowStockReader)
                 .processor(processor)
                 .writer(lowStockWriter)
