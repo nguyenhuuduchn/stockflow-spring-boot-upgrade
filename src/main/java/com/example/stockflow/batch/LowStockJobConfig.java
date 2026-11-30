@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
 
-import javax.persistence.EntityManagerFactory;
+import jakarta.persistence.EntityManagerFactory;
 import java.nio.file.Paths;
 
 /** Uses JobBuilderFactory / StepBuilderFactory and @EnableBatchProcessing defaults (upgrade trap #12). */
