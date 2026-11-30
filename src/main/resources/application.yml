@@ -25,9 +25,6 @@ spring:
       enabled: false            # do not run jobs at startup
     jdbc:
       initialize-schema: always
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
 
 management:
   endpoints:
