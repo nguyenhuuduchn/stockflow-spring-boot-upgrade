@@ -2,6 +2,7 @@ package com.example.stockflow.json;
 
 import com.example.stockflow.config.JacksonConfig;
 import com.example.stockflow.domain.Money;
+import com.example.stockflow.dto.ErrorResponse;
 import com.example.stockflow.dto.ProductResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,9 @@ class MoneyJsonTest {
 
     @Autowired
     private JacksonTester<ProductResponse> productJson;
+
+    @Autowired
+    private JacksonTester<ErrorResponse> errorJson;
 
     @Test
     void serializesAmountAsStringWithScaleTwo() throws Exception {
@@ -54,5 +58,15 @@ class MoneyJsonTest {
 
         assertThat(productJson.write(product).getJson())
                 .startsWith("{\"id\":1,\"sku\":\"SKU-001\",\"name\":\"Product 1\",\"price\":{\"amount\":\"7.50\"");
+    }
+
+    /** Jackson 3 detects the ErrorResponse constructor as a creator and would move its parameters first. */
+    @Test
+    void keepsErrorResponseFieldOrder() throws Exception {
+        ErrorResponse error = new ErrorResponse(404, "NOT_FOUND", "Product not found: 9", "/api/products/9");
+
+        assertThat(errorJson.write(error).getJson())
+                .startsWith("{\"timestamp\":")
+                .contains("\"status\":404,\"code\":\"NOT_FOUND\",\"message\":\"Product not found: 9\"");
     }
 }
