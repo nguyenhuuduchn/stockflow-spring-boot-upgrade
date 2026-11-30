@@ -2,12 +2,10 @@ package com.example.stockflow.config;
 
 import lombok.Getter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.context.properties.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** Immutable "app.*" properties. {@code @ConstructorBinding} on the class is upgrade trap #7. */
+/** Immutable "app.*" properties, bound through the single constructor (no @ConstructorBinding needed). */
 @Getter
-@ConstructorBinding
 @ConfigurationProperties("app")
 public class AppProperties {
 
