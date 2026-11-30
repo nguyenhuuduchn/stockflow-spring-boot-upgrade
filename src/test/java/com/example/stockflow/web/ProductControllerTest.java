@@ -53,7 +53,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.content[0].price.currency").value("USD"));
     }
 
-    /** Trailing-slash matching works in Spring Boot 2.7 (upgrade trap #8). */
+    /** Spring 6 dropped trailing-slash matching; TrailingSlashFilter keeps "/api/products/" working. */
     @Test
     @WithMockUser
     void trailingSlashIsMatched() throws Exception {
