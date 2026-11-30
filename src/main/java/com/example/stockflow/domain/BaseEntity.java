@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Version;
 import java.time.Instant;
 
@@ -18,9 +19,13 @@ import java.time.Instant;
 @MappedSuperclass
 public abstract class BaseEntity {
 
-    /** GenerationType.AUTO + one shared hibernate_sequence under Hibernate 5 (upgrade trap #5). */
+    /**
+     * One shared sequence for all entities, mapped explicitly: Hibernate 6 would otherwise use one
+     * "<entity>_seq" per entity with an increment of 50.
+     */
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "hibernate_sequence")
+    @SequenceGenerator(name = "hibernate_sequence", sequenceName = "hibernate_sequence", allocationSize = 1)
     private Long id;
 
     @Column(name = "created_at")
