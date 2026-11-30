@@ -1,18 +1,20 @@
-# StockFlow — Spring Boot 3.5 (`upgrade/3.5`)
+# StockFlow — Spring Boot 4.2 (`upgrade/4.2`)
 
 Warehouse inventory and order fulfillment sample, used as an upgrade case study: 2.7 → 3.5 → 4.2.
-This branch is the **3.5 step**. The original 2.7 code is tag `v2.7-baseline`, and every change made here is
-explained in [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) (see [Upgrade status](#upgrade-status)).
+This branch is the **4.2 step**. Earlier steps are tags `v2.7-baseline` and `v3.5`. Every change is explained in
+[`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) and [`docs/upgrade-4.2.md`](docs/upgrade-4.2.md)
+(see [Upgrade status](#upgrade-status)).
 
-Stack: Spring Boot 3.5.16, Java 17, Undertow, Spring Data JPA (Hibernate 6.6) + PostgreSQL + Flyway 11,
-Spring Kafka 3.3, Spring Batch 5.2, Spring Security 6.5 (SecurityFilterChain), RestTemplate + Apache
-HttpClient 5, MapStruct + Lombok, springdoc-openapi 2.10, Actuator + Prometheus.
+Stack: Spring Boot 4.2.0, Java 17, Tomcat, Spring Data JPA (Hibernate 7.4) + PostgreSQL + Flyway 12,
+Spring Kafka 4.2, Spring Batch 6.1, Spring Security 7.2 (SecurityFilterChain), Jackson 3, RestClient + Apache
+HttpClient 5, MapStruct + Lombok, springdoc-openapi 3.2, Actuator + Prometheus.
 
 ## How to run
 
 Prerequisites: JDK 17+ (built with `--release 17`), Maven 3.8+, Docker.
 
-A database created by the 2.7 version can be reused: Flyway `V3` upgrades the Spring Batch metadata tables.
+A database created by an earlier version can be reused: Flyway `V3` and `V4` upgrade the Spring Batch metadata
+tables (Batch 4 → 5 → 6).
 
 ```bash
 docker compose up -d          # postgres:15 on 5432 and Kafka (KRaft) on 9092
@@ -76,7 +78,8 @@ Errors use one shape: `{"timestamp","status","code","message","path"}` — 400 v
   reference `EVT-SO-<id>-CONFIRMED` (idempotent on redelivery).
 - `lowStockReportJob` (Spring Batch) reads stock items with `quantity <= reorderLevel` through a
   `JpaPagingItemReader` and writes a CSV.
-- `SupplierClient` fetches `GET {app.supplier.base-url}/prices/{sku}` with `RestTemplate`.
+- `SupplierClient` fetches `GET {app.supplier.base-url}/prices/{sku}` with `RestClient` (Apache HttpClient 5,
+  timeouts from `app.supplier.timeout-ms`).
 - Every response carries an `X-Request-Id` header; the same id appears in log lines (MDC).
 
 ## Upgrade status
@@ -84,15 +87,16 @@ Errors use one shape: `{"timestamp","status","code","message","path"}` — 400 v
 The 2.7 baseline (tag `v2.7-baseline`) deliberately used APIs that break during the upgrade; the list is
 section 9 (“Intentional upgrade traps”) of [`stockflow-spring-boot-2.7-spec.md`](stockflow-spring-boot-2.7-spec.md).
 
-On this branch:
-- **Fixed for 3.5:** traps #1–#12 and #16, plus six extra traps found on the way (exception handler signatures,
-  `@WebMvcTest` security slice, Flyway database module, Spring Batch metadata in existing databases, springdoc,
-  Testcontainers).
-- **Left for the `upgrade/4.2` branch** (still supported in 3.5): `ant_path_matcher` (#13), Undertow (#14),
-  Jackson 2 serializers (#15) and the classic starters (#17).
+All 17 traps are fixed on this branch:
+- **2.7 → 3.5** (tag `v3.5`): traps #1–#12 and #16, plus six extra problems found on the way;
+  see [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md).
+- **3.5 → 4.2** (this branch): `ant_path_matcher` (#13) and Undertow (#14) prepared on 3.5, then Jackson 3 (#15)
+  and the Boot 4 modules (#17), plus extra problems such as Spring Batch 6 packages and metadata, Jackson 3
+  property order, springdoc 3, Testcontainers 2 and the deprecated `RestTemplate`;
+  see [`docs/upgrade-4.2.md`](docs/upgrade-4.2.md).
 
-Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) records the symptom, cause and fix of
-every trap, and what OpenRewrite's `UpgradeSpringBoot_3_5` recipe did or missed.
+Each fix is one commit whose message records the symptom, cause and fix. The write-ups also compare the result
+with OpenRewrite's recipes.
 
 ## Appendix: if you are on Spring Boot 2.1
 
