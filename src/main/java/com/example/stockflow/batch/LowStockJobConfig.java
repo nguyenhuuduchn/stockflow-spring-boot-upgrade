@@ -56,7 +56,8 @@ public class LowStockJobConfig {
                                    LowStockItemProcessor processor,
                                    FlatFileItemWriter<LowStockLine> lowStockWriter) {
         return new StepBuilder("lowStockReportStep", jobRepository)
-                .<StockItem, LowStockLine>chunk(100, transactionManager)
+                .<StockItem, LowStockLine>chunk(100)
+                .transactionManager(transactionManager)
                 .reader(lowStockReader)
                 .processor(processor)
                 .writer(lowStockWriter)
