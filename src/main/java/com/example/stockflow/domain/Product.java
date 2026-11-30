@@ -1,11 +1,10 @@
 package com.example.stockflow.domain;
 
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -21,7 +20,6 @@ import java.util.Map;
 @NoArgsConstructor
 @Entity
 @Table(name = "product")
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class Product extends BaseEntity {
 
     @Column(nullable = false, unique = true, length = 64)
@@ -37,7 +35,7 @@ public class Product extends BaseEntity {
     })
     private Money price;
 
-    @Type(type = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> attributes = new HashMap<>();
 
