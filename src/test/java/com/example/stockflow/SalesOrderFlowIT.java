@@ -9,17 +9,15 @@ import com.example.stockflow.dto.StockLevelResponse;
 import com.example.stockflow.repository.StockMovementRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -32,12 +30,12 @@ import static org.awaitility.Awaitility.await;
 /** create -> confirm -> Kafka event consumed -> audit StockMovement saved. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.report.output-dir=target/test-reports")
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @Testcontainers
 class SalesOrderFlowIT {
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15");
 
     @Container
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:3.7.0");
@@ -51,7 +49,7 @@ class SalesOrderFlowIT {
     }
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @Autowired
     private StockMovementRepository stockMovementRepository;
@@ -60,15 +58,16 @@ class SalesOrderFlowIT {
     void confirmedOrderReservesStockAndIsAuditedThroughKafka() {
         int before = stockOf("SKU-003");
 
-        SalesOrderResponse created = user().postForObject("/api/sales-orders", order("SKU-003", 4),
-                SalesOrderResponse.class);
+        SalesOrderResponse created = post("/api/sales-orders", order("SKU-003", 4))
+                .expectStatus().isCreated()
+                .expectBody(SalesOrderResponse.class).returnResult().getResponseBody();
         assertThat(created.getStatus()).isEqualTo(OrderStatus.DRAFT);
         assertThat(created.getLines().get(0).getUnitPrice().getAmount()).isEqualByComparingTo("12.50");
 
-        ResponseEntity<SalesOrderResponse> confirmed = user().postForEntity(
-                "/api/sales-orders/" + created.getId() + "/confirm", null, SalesOrderResponse.class);
-        assertThat(confirmed.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(confirmed.getBody().getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        SalesOrderResponse confirmed = post("/api/sales-orders/" + created.getId() + "/confirm", null)
+                .expectStatus().isOk()
+                .expectBody(SalesOrderResponse.class).returnResult().getResponseBody();
+        assertThat(confirmed.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
         assertThat(stockOf("SKU-003")).isEqualTo(before - 4);
 
         String eventReference = "EVT-SO-" + created.getId() + "-CONFIRMED";
@@ -82,24 +81,35 @@ class SalesOrderFlowIT {
 
     @Test
     void confirmWithoutEnoughStockReturns409() {
-        SalesOrderResponse created = user().postForObject("/api/sales-orders", order("SKU-004", 1000),
-                SalesOrderResponse.class);
+        SalesOrderResponse created = post("/api/sales-orders", order("SKU-004", 1000))
+                .expectStatus().isCreated()
+                .expectBody(SalesOrderResponse.class).returnResult().getResponseBody();
 
-        ResponseEntity<ErrorResponse> response = user().postForEntity(
-                "/api/sales-orders/" + created.getId() + "/confirm", null, ErrorResponse.class);
+        ErrorResponse error = post("/api/sales-orders/" + created.getId() + "/confirm", null)
+                .expectStatus().isEqualTo(409)
+                .expectBody(ErrorResponse.class).returnResult().getResponseBody();
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().getCode()).isEqualTo("INSUFFICIENT_STOCK");
-        assertThat(user().getForObject("/api/sales-orders/" + created.getId(), SalesOrderResponse.class)
+        assertThat(error.getCode()).isEqualTo("INSUFFICIENT_STOCK");
+        assertThat(get("/api/sales-orders/" + created.getId())
+                .expectBody(SalesOrderResponse.class).returnResult().getResponseBody()
                 .getStatus()).isEqualTo(OrderStatus.DRAFT);
     }
 
-    private TestRestTemplate user() {
-        return restTemplate.withBasicAuth("user", "user");
+    private RestTestClient.ResponseSpec post(String uri, Object body) {
+        RestTestClient.RequestBodySpec request = restTestClient.post().uri(uri)
+                .headers(headers -> headers.setBasicAuth("user", "user"));
+        return body == null ? request.exchange() : request.body(body).exchange();
+    }
+
+    private RestTestClient.ResponseSpec get(String uri) {
+        return restTestClient.get().uri(uri)
+                .headers(headers -> headers.setBasicAuth("user", "user"))
+                .exchange();
     }
 
     private int stockOf(String sku) {
-        StockLevelResponse[] levels = user().getForObject("/api/warehouses/HAN/stock", StockLevelResponse[].class);
+        StockLevelResponse[] levels = get("/api/warehouses/HAN/stock")
+                .expectBody(StockLevelResponse[].class).returnResult().getResponseBody();
         return Arrays.stream(levels).filter(l -> l.getSku().equals(sku)).findFirst()
                 .orElseThrow(IllegalStateException::new).getQuantity();
     }
