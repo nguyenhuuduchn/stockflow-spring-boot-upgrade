@@ -10,11 +10,10 @@ import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.util.concurrent.ListenableFutureCallback;
 
 import java.time.Instant;
 
-/** Sends {@link OrderEvent}s; uses ListenableFutureCallback on purpose (upgrade trap #11). */
+/** Sends {@link OrderEvent}s and logs the outcome from the returned CompletableFuture. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -42,15 +41,11 @@ public class OrderEventPublisher {
 
     private void send(OrderEvent event) {
         kafkaTemplate.send(topic, String.valueOf(event.getOrderId()), event)
-                .addCallback(new ListenableFutureCallback<SendResult<String, OrderEvent>>() {
-                    @Override
-                    public void onSuccess(SendResult<String, OrderEvent> result) {
+                .whenComplete((SendResult<String, OrderEvent> result, Throwable ex) -> {
+                    if (ex == null) {
                         log.info("Published {} for order {} at offset {}", event.getStatus(), event.getOrderId(),
                                 result.getRecordMetadata().offset());
-                    }
-
-                    @Override
-                    public void onFailure(Throwable ex) {
+                    } else {
                         log.error("Failed to publish {} for order {}", event.getStatus(), event.getOrderId(), ex);
                     }
                 });
