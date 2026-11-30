@@ -1,6 +1,12 @@
 spring:
   application:
     name: stockflow
+  http:
+    clients:                    # used by the supplier RestClient
+      imperative:
+        factory: http-components
+      connect-timeout: ${app.supplier.timeout-ms}ms
+      read-timeout: ${app.supplier.timeout-ms}ms
   datasource:
     url: jdbc:postgresql://localhost:5432/stockflow
     username: stockflow

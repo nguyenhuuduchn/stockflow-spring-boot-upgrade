@@ -2,7 +2,7 @@ package com.example.stockflow.service;
 
 import com.example.stockflow.config.AppProperties;
 import com.example.stockflow.config.JacksonConfig;
-import com.example.stockflow.config.RestTemplateConfig;
+import com.example.stockflow.config.RestClientConfig;
 import com.example.stockflow.domain.Money;
 import com.example.stockflow.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @RestClientTest(SupplierClient.class)
-@Import({RestTemplateConfig.class, JacksonConfig.class})
+@Import({RestClientConfig.class, JacksonConfig.class})
 @EnableConfigurationProperties(AppProperties.class)
 @TestPropertySource(properties = "app.supplier.base-url=http://supplier.test")
 class SupplierClientTest {
@@ -37,7 +37,7 @@ class SupplierClientTest {
 
     @Test
     void fetchesLatestPrice() {
-        server.expect(requestTo("/prices/SKU-001"))
+        server.expect(requestTo("http://supplier.test/prices/SKU-001"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("{\"amount\":\"6.4\",\"currency\":\"USD\"}", MediaType.APPLICATION_JSON));
 
@@ -49,7 +49,7 @@ class SupplierClientTest {
 
     @Test
     void unknownSkuBecomesNotFound() {
-        server.expect(requestTo("/prices/NOPE"))
+        server.expect(requestTo("http://supplier.test/prices/NOPE"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> supplierClient.latestPrice("NOPE")).isInstanceOf(NotFoundException.class);

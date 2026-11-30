@@ -21,6 +21,7 @@ public class AppProperties {
     public static class Supplier {
 
         private final String baseUrl;
+        /** Applied to the HTTP client through spring.http.clients.* in application.yml. */
         private final int timeoutMs;
 
         public Supplier(@DefaultValue("http://localhost:8089") String baseUrl,
