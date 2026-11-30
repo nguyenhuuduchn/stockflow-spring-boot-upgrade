@@ -91,3 +91,43 @@ serializers, `@MockBean` and the classic starters.
 The full list — what breaks, at which version, and in which file — is section 9 (“Intentional upgrade traps”)
 of [`stockflow-spring-boot-2.7-spec.md`](stockflow-spring-boot-2.7-spec.md). Please do not “fix” them on this
 baseline; each one is handled on the `upgrade/3.5` and `upgrade/4.2` branches.
+
+## Appendix: if you are on Spring Boot 2.1
+
+This case study starts at 2.7 because that is the required entry point for 3.x: the Spring team expects you
+to be on the latest 2.7.x before moving to 3.0, and on the latest 3.5.x before moving to 4.x. A project still
+on 2.1 therefore has one extra leg:
+
+**2.1 → 2.7 → 3.5 → 4.2**
+
+Avoid doing 2.1 → 2.7 in one jump as well. Within 2.x, deprecated APIs are usually removed one or two minor
+releases later, so a big jump turns helpful deprecation warnings into bare compile errors, the same problem
+as jumping straight from 2.7 to 4.2.
+
+### What usually breaks on the way from 2.1 to 2.7
+
+| Version | Typical breakage |
+|---|---|
+| 2.2 | `spring-boot-starter-test` switches to JUnit 5 (JUnit 4 still runs through the vintage engine) |
+| 2.3 | Web starters no longer include validation: add `spring-boot-starter-validation`. Error responses no longer include `message` by default |
+| 2.4 | New config file processing: `spring.profiles` in multi-document YAML becomes `spring.config.activate.on-profile`. The vintage engine is removed from `starter-test`, so JUnit 4 tests silently stop running. Versions lose the `.RELEASE` suffix |
+| 2.5 | `spring.datasource.initialization-mode` becomes `spring.sql.init.*`. `data.sql` now runs before Hibernate (set `spring.jpa.defer-datasource-initialization`). `spring.batch.initialize-schema` becomes `spring.batch.jdbc.initialize-schema` |
+| 2.6 | Circular bean references are prohibited by default. Spring MVC switches to `PathPatternParser` (the reason this project sets `ant_path_matcher`, trap #13) |
+| 2.7 | `AutoConfiguration.imports` and `@AutoConfiguration` are introduced. Spring Security 5.7 deprecates `WebSecurityConfigurerAdapter`. Flyway 8, H2 2.x |
+
+### Suggested path
+
+1. **2.1 → 2.3 → 2.5 → 2.7.** At each step add `spring-boot-properties-migrator`, run the tests and clear the
+   deprecation warnings. On a large codebase, go one minor version at a time. OpenRewrite has a recipe per
+   version (`org.openrewrite.java.spring.boot2.UpgradeSpringBoot_2_x`).
+2. **On 2.7, move the JDK to 17 first** (from 8 or 11). Boot 2.7 runs well on Java 17, which keeps JDK problems
+   (reflection, `--add-opens`, old libraries) separate from the Jakarta migration.
+3. From there, follow this case study: **2.7 → 3.5 → 4.2**.
+
+### Things that slow 2.1 projects down
+
+- **Spring Cloud:** each Boot version needs its matching release train (2.1 with Greenwich, 2.7 with 2021.0.x,
+  3.5 with 2025.0.x). The Netflix stack (Hystrix, Zuul, Ribbon) was removed, so it has to be replaced by
+  Resilience4j, Spring Cloud Gateway and Spring Cloud LoadBalancer. This is often the most expensive part.
+- **In-house libraries and custom starters** must be upgraded in step with every hop.
+- **JUnit 4 tests:** migrate them to JUnit 5 while still on 2.x, not during the 3.x upgrade.
