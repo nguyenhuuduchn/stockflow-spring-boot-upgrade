@@ -1,6 +1,7 @@
 package com.example.stockflow.web;
 
 import com.example.stockflow.config.JacksonConfig;
+import com.example.stockflow.config.SecurityConfig;
 import com.example.stockflow.domain.Money;
 import com.example.stockflow.dto.ProductResponse;
 import com.example.stockflow.exception.NotFoundException;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import(JacksonConfig.class)
+@Import({JacksonConfig.class, SecurityConfig.class})
 class ProductControllerTest {
 
     @Autowired
