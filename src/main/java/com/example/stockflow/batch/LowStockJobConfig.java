@@ -8,7 +8,7 @@ import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.ExecutionContextSerializer;
 import org.springframework.batch.core.repository.JobRepository;
-import org.springframework.batch.core.repository.dao.Jackson2ExecutionContextStringSerializer;
+import org.springframework.batch.core.repository.dao.JacksonExecutionContextStringSerializer;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.database.JpaPagingItemReader;
 import org.springframework.batch.infrastructure.item.database.builder.JpaPagingItemReaderBuilder;
@@ -33,13 +33,13 @@ public class LowStockJobConfig {
     public static final String JOB_NAME = "lowStockReportJob";
 
     /**
-     * Keep Spring Batch 4's JSON format for step/job ExecutionContexts. Batch 5 defaults to Base64-encoded Java
-     * serialization and cannot read contexts written by the 2.7 version ("Illegal base64 character 0x7b").
+     * Keep the JSON format for step/job ExecutionContexts (Jackson 3 serializer since Spring Batch 6). The Batch 5/6
+     * default is Base64-encoded Java serialization, which cannot read the JSON contexts written by earlier versions.
      * Spring Boot's batch auto-configuration uses this bean for the JobRepository.
      */
     @Bean
     public ExecutionContextSerializer executionContextSerializer() {
-        return new Jackson2ExecutionContextStringSerializer();
+        return new JacksonExecutionContextStringSerializer();
     }
 
     @Bean
