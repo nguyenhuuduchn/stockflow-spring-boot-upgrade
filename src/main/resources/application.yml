@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: stockflow
+  datasource:
+    url: jdbc:postgresql://localhost:5432/stockflow
+    username: stockflow
+    password: stockflow
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: stockflow
+      auto-offset-reset: earliest
+  batch:
+    job:
+      enabled: false            # do not run jobs at startup
+    jdbc:
+      initialize-schema: always
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true           # old property name on purpose (upgrade trap #10)
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{requestId:-}] [%t] %logger{36} - %m%n"
+
+app:
+  kafka:
+    order-topic: stockflow.order-events
+  supplier:
+    base-url: http://localhost:8089
+    timeout-ms: 2000
+  report:
+    cron: "0 0 2 * * *"
+    output-dir: reports
+  audit:
+    enabled: true
