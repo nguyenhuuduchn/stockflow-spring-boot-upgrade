@@ -1,15 +1,18 @@
-# StockFlow — Spring Boot 2.7 baseline
+# StockFlow — Spring Boot 3.5 (`upgrade/3.5`)
 
-Warehouse inventory and order fulfillment sample, built **on purpose** with Spring Boot 2.7 APIs so it can be
-upgraded step by step to 3.5 and 4.2 (see [Why this code looks old](#why-this-code-looks-old)).
+Warehouse inventory and order fulfillment sample, used as an upgrade case study: 2.7 → 3.5 → 4.2.
+This branch is the **3.5 step**. The original 2.7 code is tag `v2.7-baseline`, and every change made here is
+explained in [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) (see [Upgrade status](#upgrade-status)).
 
-Stack: Spring Boot 2.7.18, Java 11, Undertow, Spring Data JPA (Hibernate 5.6) + PostgreSQL + Flyway,
-Spring Kafka 2.9, Spring Batch 4.3, Spring Security 5.7 (WebSecurityConfigurerAdapter), RestTemplate + Apache
-HttpClient 4, MapStruct + Lombok, springdoc-openapi 1.7, Actuator + Prometheus.
+Stack: Spring Boot 3.5.16, Java 17, Undertow, Spring Data JPA (Hibernate 6.6) + PostgreSQL + Flyway 11,
+Spring Kafka 3.3, Spring Batch 5.2, Spring Security 6.5 (SecurityFilterChain), RestTemplate + Apache
+HttpClient 5, MapStruct + Lombok, springdoc-openapi 2.10, Actuator + Prometheus.
 
 ## How to run
 
-Prerequisites: JDK 11+ (built with `--release 11`), Maven 3.8+, Docker.
+Prerequisites: JDK 17+ (built with `--release 17`), Maven 3.8+, Docker.
+
+A database created by the 2.7 version can be reused: Flyway `V3` upgrades the Spring Batch metadata tables.
 
 ```bash
 docker compose up -d          # postgres:15 on 5432 and Kafka (KRaft) on 9092
@@ -30,9 +33,6 @@ stock items (9 of them at or below their reorder level) and 2 suppliers.
 ```bash
 mvn verify     # unit tests (surefire) + *IT integration tests with Testcontainers (failsafe); Docker must be running
 ```
-
-The failsafe plugin passes `-Dapi.version=1.44` so Testcontainers 1.19.8 can talk to Docker Engine 29+
-(which no longer accepts the API version 1.32 that this Testcontainers version defaults to).
 
 ## Sample curl calls
 
@@ -70,7 +70,7 @@ Errors use one shape: `{"timestamp","status","code","message","path"}` — 400 v
 ## How it fits together
 
 - Every stock change goes through `StockService`, which always writes a `StockMovement` row
-  (`AuditLogger`, created by the `AuditAutoConfiguration` from `spring.factories`, logs each one).
+  (`AuditLogger`, created by the `AuditAutoConfiguration` registered in `AutoConfiguration.imports`, logs each one).
 - Every sales-order status change publishes an `OrderEvent` to `stockflow.order-events` after the transaction
   commits. `OrderEventListener` consumes it and, for `CONFIRMED` events, writes an audit `StockMovement` with
   reference `EVT-SO-<id>-CONFIRMED` (idempotent on redelivery).
@@ -79,18 +79,20 @@ Errors use one shape: `{"timestamp","status","code","message","path"}` — 400 v
 - `SupplierClient` fetches `GET {app.supplier.base-url}/prices/{sku}` with `RestTemplate`.
 - Every response carries an `X-Request-Id` header; the same id appears in log lines (MDC).
 
-## Why this code looks old
+## Upgrade status
 
-It is meant to. This repository is the **2.7 baseline** of an upgrade case study (2.7 → 3.5 → 4.2), so it
-deliberately uses APIs that break during the upgrade: `javax.*`, Java 11, `WebSecurityConfigurerAdapter`,
-`@TypeDef`/hibernate-types-55, a shared `hibernate_sequence`, `spring.factories` auto-configuration,
-`@ConstructorBinding`, trailing-slash matching, HttpClient 4, the old Prometheus property, `ListenableFuture`
-callbacks in Kafka, `JobBuilderFactory`/`StepBuilderFactory`, `ant_path_matcher`, Undertow, Jackson 2
-serializers, `@MockBean` and the classic starters.
+The 2.7 baseline (tag `v2.7-baseline`) deliberately used APIs that break during the upgrade; the list is
+section 9 (“Intentional upgrade traps”) of [`stockflow-spring-boot-2.7-spec.md`](stockflow-spring-boot-2.7-spec.md).
 
-The full list — what breaks, at which version, and in which file — is section 9 (“Intentional upgrade traps”)
-of [`stockflow-spring-boot-2.7-spec.md`](stockflow-spring-boot-2.7-spec.md). Please do not “fix” them on this
-baseline; each one is handled on the `upgrade/3.5` and `upgrade/4.2` branches.
+On this branch:
+- **Fixed for 3.5:** traps #1–#12 and #16, plus six extra traps found on the way (exception handler signatures,
+  `@WebMvcTest` security slice, Flyway database module, Spring Batch metadata in existing databases, springdoc,
+  Testcontainers).
+- **Left for the `upgrade/4.2` branch** (still supported in 3.5): `ant_path_matcher` (#13), Undertow (#14),
+  Jackson 2 serializers (#15) and the classic starters (#17).
+
+Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) records the symptom, cause and fix of
+every trap, and what OpenRewrite's `UpgradeSpringBoot_3_5` recipe did or missed.
 
 ## Appendix: if you are on Spring Boot 2.1
 
