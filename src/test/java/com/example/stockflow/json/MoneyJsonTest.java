@@ -2,6 +2,7 @@ package com.example.stockflow.json;
 
 import com.example.stockflow.config.JacksonConfig;
 import com.example.stockflow.domain.Money;
+import com.example.stockflow.dto.ProductResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
@@ -16,6 +17,9 @@ class MoneyJsonTest {
 
     @Autowired
     private JacksonTester<Money> json;
+
+    @Autowired
+    private JacksonTester<ProductResponse> productJson;
 
     @Test
     void serializesAmountAsStringWithScaleTwo() throws Exception {
@@ -37,5 +41,18 @@ class MoneyJsonTest {
         Money money = json.parseObject("{\"amount\":3.1,\"currency\":\"VND\"}");
 
         assertThat(money).isEqualTo(Money.of("3.10", "VND"));
+    }
+
+    /** Jackson 3 sorts properties alphabetically by default; JacksonConfig keeps declaration order. */
+    @Test
+    void keepsPropertyDeclarationOrder() throws Exception {
+        ProductResponse product = new ProductResponse();
+        product.setId(1L);
+        product.setSku("SKU-001");
+        product.setName("Product 1");
+        product.setPrice(Money.of("7.5", "USD"));
+
+        assertThat(productJson.write(product).getJson())
+                .startsWith("{\"id\":1,\"sku\":\"SKU-001\",\"name\":\"Product 1\",\"price\":{\"amount\":\"7.50\"");
     }
 }
