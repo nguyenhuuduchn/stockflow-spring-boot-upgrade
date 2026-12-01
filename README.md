@@ -1,18 +1,21 @@
-# StockFlow — Spring Boot 3.5 (`upgrade/3.5`)
+# StockFlow — Spring Boot 4.0 (`upgrade/4.0`)
 
-Warehouse inventory and order fulfillment sample, used as an upgrade case study: 2.7 → 3.5 → 4.2.
-This branch is the **3.5 step**. The original 2.7 code is tag `v2.7-baseline`, and every change made here is
-explained in [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) (see [Upgrade status](#upgrade-status)).
+Warehouse inventory and order fulfillment sample, used as an upgrade case study: 2.7 → 3.5 → 4.0 → 4.2.
+This branch is the **4.0 step**, built on `upgrade/3.5`. Spring Boot 4.0's open source support ends on
+2026-12-31, so it is a stepping stone to 4.2. Every change made here is explained in
+[`docs/upgrade-4.0.md`](docs/upgrade-4.0.md); the 2.7 → 3.5 step is in [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md)
+(see [Upgrade status](#upgrade-status)).
 
-Stack: Spring Boot 3.5.16, Java 17, Undertow, Spring Data JPA (Hibernate 6.6) + PostgreSQL + Flyway 11,
-Spring Kafka 3.3, Spring Batch 5.2, Spring Security 6.5 (SecurityFilterChain), RestTemplate + Apache
-HttpClient 5, MapStruct + Lombok, springdoc-openapi 2.10, Actuator + Prometheus.
+Stack: Spring Boot 4.0.10, Java 17, Tomcat, Spring Data JPA (Hibernate 7.2) + PostgreSQL + Flyway 11,
+Spring Kafka 4.0, Spring Batch 6.0, Spring Security 7.0 (SecurityFilterChain), Jackson 3, RestTemplate + Apache
+HttpClient 5, MapStruct + Lombok, springdoc-openapi 3.0, Actuator + Prometheus.
 
 ## How to run
 
 Prerequisites: JDK 17+ (built with `--release 17`), Maven 3.8+, Docker.
 
-A database created by the 2.7 version can be reused: Flyway `V3` upgrades the Spring Batch metadata tables.
+A database created by the 2.7 or 3.5 version can be reused: Flyway `V3` and `V4` upgrade the Spring Batch
+metadata tables (Batch 4 → 5 → 6).
 
 ```bash
 docker compose up -d          # postgres:15 on 5432 and Kafka (KRaft) on 9092
@@ -85,14 +88,17 @@ The 2.7 baseline (tag `v2.7-baseline`) deliberately used APIs that break during 
 section 9 (“Intentional upgrade traps”) of [`stockflow-spring-boot-2.7-spec.md`](stockflow-spring-boot-2.7-spec.md).
 
 On this branch:
-- **Fixed for 3.5:** traps #1–#12 and #16, plus six extra traps found on the way (exception handler signatures,
-  `@WebMvcTest` security slice, Flyway database module, Spring Batch metadata in existing databases, springdoc,
-  Testcontainers).
-- **Left for the `upgrade/4.2` branch** (still supported in 3.5): `ant_path_matcher` (#13), Undertow (#14),
-  Jackson 2 serializers (#15) and the classic starters (#17).
+- **Fixed for 3.5** (`upgrade/3.5`): traps #1–#12 and #16, plus six extra traps found on the way (exception
+  handler signatures, `@WebMvcTest` security slice, Flyway database module, Spring Batch metadata in existing
+  databases, springdoc, Testcontainers).
+- **Fixed for 4.0:** the remaining traps, `ant_path_matcher` (#13), Undertow (#14), Jackson 2 serializers (#15)
+  and the classic starters (#17), plus seven extra problems: Spring Batch 6 API, ExecutionContext format,
+  Spring Batch 6 metadata in existing databases, Jackson 3 property order, Spring Kafka 4 serializers, test
+  slices / Testcontainers 2, and springdoc 3.
 
-Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) records the symptom, cause and fix of
-every trap, and what OpenRewrite's `UpgradeSpringBoot_3_5` recipe did or missed.
+Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) and [`docs/upgrade-4.0.md`](docs/upgrade-4.0.md)
+record the symptom, cause and fix of every trap (the 3.5 write-up also compares OpenRewrite's
+`UpgradeSpringBoot_3_5` recipe).
 
 ## Appendix: if you are on Spring Boot 2.1
 
@@ -114,7 +120,7 @@ as jumping straight from 2.7 to 4.2.
 | 2.3 | Web starters no longer include validation: add `spring-boot-starter-validation`. Error responses no longer include `message` by default |
 | 2.4 | New config file processing: `spring.profiles` in multi-document YAML becomes `spring.config.activate.on-profile`. The vintage engine is removed from `starter-test`, so JUnit 4 tests silently stop running. Versions lose the `.RELEASE` suffix |
 | 2.5 | `spring.datasource.initialization-mode` becomes `spring.sql.init.*`. `data.sql` now runs before Hibernate (set `spring.jpa.defer-datasource-initialization`). `spring.batch.initialize-schema` becomes `spring.batch.jdbc.initialize-schema` |
-| 2.6 | Circular bean references are prohibited by default. Spring MVC switches to `PathPatternParser` (the reason this project sets `ant_path_matcher`, trap #13) |
+| 2.6 | Circular bean references are prohibited by default. Spring MVC switches to `PathPatternParser` (the reason the baseline set `ant_path_matcher`, trap #13, removed on 4.0) |
 | 2.7 | `AutoConfiguration.imports` and `@AutoConfiguration` are introduced. Spring Security 5.7 deprecates `WebSecurityConfigurerAdapter`. Flyway 8, H2 2.x |
 
 ### Suggested path
@@ -124,7 +130,7 @@ as jumping straight from 2.7 to 4.2.
    version (`org.openrewrite.java.spring.boot2.UpgradeSpringBoot_2_x`).
 2. **On 2.7, move the JDK to 17 first** (from 8 or 11). Boot 2.7 runs well on Java 17, which keeps JDK problems
    (reflection, `--add-opens`, old libraries) separate from the Jakarta migration.
-3. From there, follow this case study: **2.7 → 3.5 → 4.2**.
+3. From there, follow this case study: **2.7 → 3.5 → 4.0 → 4.2**.
 
 ### Things that slow 2.1 projects down
 
