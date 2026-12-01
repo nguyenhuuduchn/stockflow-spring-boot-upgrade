@@ -100,6 +100,49 @@ Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) and [`docs/
 record the symptom, cause and fix of every trap (the 3.5 write-up also compares OpenRewrite's
 `UpgradeSpringBoot_3_5` recipe).
 
+## Choosing the upgrade path: one jump or minor by minor?
+
+Rule of thumb: **cross the major version as its own step, then decide how to cover the minors.** Stepping
+through the minors does not mean a release per version. It means checkpoints on one branch, each with a green
+`mvn verify`, so every failure is tied to one version's release notes.
+
+### 3.5 → 4.2
+
+Go **3.5 → 4.0 → 4.1 → 4.2**:
+
+1. **Latest 3.5.x first**, with zero deprecation warnings (`-Dmaven.compiler.showDeprecation=true`).
+2. **3.5 → 4.0 as its own step.** This is where almost all the risk is: Spring Framework 7, Jakarta EE 11,
+   Jackson 3, modular starters (see [`docs/upgrade-4.0.md`](docs/upgrade-4.0.md)).
+3. **4.0 → 4.1 → 4.2.** Minor releases are much smaller, but Boot usually removes an API one or two minors after
+   deprecating it. Jumping straight to 4.2 turns those deprecation warnings (which name the replacement) into
+   bare compile errors. Building on 4.1 for a moment shows the warnings first.
+4. **`spring-boot-properties-migrator`** at every step; remove it at the end.
+
+A small project with good tests can merge 4.0 → 4.2 into one step, but should still keep 3.5 → 4.0 separate.
+
+### 2.7 → 3.5
+
+This case study did **2.7 → 3.5 in one jump** (see [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md)), and that is
+a reasonable default here, for a different reason than above:
+
+- The cost of 2.7 → 3.0 (Java 17, `javax` → `jakarta`, Hibernate 6, Security 6, Batch 5) cannot be split.
+  Intermediate 3.x versions add no safety to that part.
+- Code written for 2.7 cannot use APIs that appeared in 3.0–3.4 and were removed later, so the "lost
+  deprecation warnings" problem is mostly limited to Spring 5.x / Boot 2.x APIs, and Boot 3.0 already removed
+  everything deprecated in 2.x.
+- 3.0–3.4 are out of open source support, so they could only ever be checkpoints, never deploy targets.
+
+It worked because of the preparation: **Java 17 first while still on 2.7**, a clean 2.7.18 with no deprecation
+warnings, one commit per failure, and testing the real app against a 2.7 database.
+
+The price was that problems from later 3.x minors arrived mixed in with the Jakarta errors, e.g. the
+`flyway-database-postgresql` module (Flyway 10+, Boot 3.3), `@MockBean` deprecation (3.4), Spring Batch
+metadata changes and springdoc 2. Each had to be traced back to its version by hand.
+
+**Go 2.7 → 3.0 → (3.2) → 3.5 instead** when the project is large, has many third-party libraries or in-house
+starters, uses Spring Cloud (each Boot version needs its own release train), or has weak tests. Then the
+Jakarta migration is debugged alone on 3.0, and the later minors are smaller, separate steps.
+
 ## Appendix: if you are on Spring Boot 2.1
 
 This case study starts at 2.7 because that is the required entry point for 3.x: the Spring team expects you
