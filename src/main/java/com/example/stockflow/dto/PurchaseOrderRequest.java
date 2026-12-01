@@ -25,8 +25,7 @@ public class PurchaseOrderRequest {
     private String warehouseCode;
 
     @NotEmpty
-    @Valid
-    private List<Line> lines = new ArrayList<>();
+    private List<@Valid Line> lines = new ArrayList<>();
 
     @Getter
     @Setter
