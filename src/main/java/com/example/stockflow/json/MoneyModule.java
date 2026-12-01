@@ -1,7 +1,7 @@
 package com.example.stockflow.json;
 
 import com.example.stockflow.domain.Money;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.module.SimpleModule;
 
 public class MoneyModule extends SimpleModule {
 
