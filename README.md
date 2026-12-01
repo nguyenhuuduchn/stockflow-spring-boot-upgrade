@@ -1,14 +1,14 @@
-# StockFlow — Spring Boot 4.0 (`upgrade/4.0`)
+# StockFlow — Spring Boot 4.2 (`upgrade/4.0-to-4.2`)
 
 Warehouse inventory and order fulfillment sample, used as an upgrade case study: 2.7 → 3.5 → 4.0 → 4.2.
-This branch is the **4.0 step**, built on `upgrade/3.5`. Spring Boot 4.0's open source support ends on
-2026-12-31, so it is a stepping stone to 4.2. Every change made here is explained in
-[`docs/upgrade-4.0.md`](docs/upgrade-4.0.md); the 2.7 → 3.5 step is in [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md)
-(see [Upgrade status](#upgrade-status)).
+This branch is the **4.0 → 4.2 step**, built on tag `v4.0` (Spring Boot 4.0's open source support ends on
+2026-12-31). Every change made here is explained in [`docs/upgrade-4.2.md`](docs/upgrade-4.2.md); the earlier
+steps are in [`docs/upgrade-4.0.md`](docs/upgrade-4.0.md) (3.5 → 4.0) and [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md)
+(2.7 → 3.5). See [Upgrade status](#upgrade-status).
 
-Stack: Spring Boot 4.0.10, Java 17, Tomcat, Spring Data JPA (Hibernate 7.2) + PostgreSQL + Flyway 11,
-Spring Kafka 4.0, Spring Batch 6.0, Spring Security 7.0 (SecurityFilterChain), Jackson 3, RestTemplate + Apache
-HttpClient 5, MapStruct + Lombok, springdoc-openapi 3.0, Actuator + Prometheus.
+Stack: Spring Boot 4.2.0, Java 17, Tomcat, Spring Data JPA (Hibernate 7.4) + PostgreSQL + Flyway 12,
+Spring Kafka 4.2, Spring Batch 6.1, Spring Security 7.2 (SecurityFilterChain), Jackson 3, RestClient + Apache
+HttpClient 5, MapStruct + Lombok, springdoc-openapi 3.2, Actuator + Prometheus.
 
 ## How to run
 
@@ -79,7 +79,7 @@ Errors use one shape: `{"timestamp","status","code","message","path"}` — 400 v
   reference `EVT-SO-<id>-CONFIRMED` (idempotent on redelivery).
 - `lowStockReportJob` (Spring Batch) reads stock items with `quantity <= reorderLevel` through a
   `JpaPagingItemReader` and writes a CSV.
-- `SupplierClient` fetches `GET {app.supplier.base-url}/prices/{sku}` with `RestTemplate`.
+- `SupplierClient` fetches `GET {app.supplier.base-url}/prices/{sku}` with `RestClient`.
 - Every response carries an `X-Request-Id` header; the same id appears in log lines (MDC).
 
 ## Upgrade status
@@ -91,14 +91,17 @@ On this branch:
 - **Fixed for 3.5** (`upgrade/3.5`): traps #1–#12 and #16, plus six extra traps found on the way (exception
   handler signatures, `@WebMvcTest` security slice, Flyway database module, Spring Batch metadata in existing
   databases, springdoc, Testcontainers).
-- **Fixed for 4.0:** the remaining traps, `ant_path_matcher` (#13), Undertow (#14), Jackson 2 serializers (#15)
-  and the classic starters (#17), plus seven extra problems: Spring Batch 6 API, ExecutionContext format,
-  Spring Batch 6 metadata in existing databases, Jackson 3 property order, Spring Kafka 4 serializers, test
-  slices / Testcontainers 2, and springdoc 3.
+- **Fixed for 4.0** (tag `v4.0`): the remaining traps, `ant_path_matcher` (#13), Undertow (#14), Jackson 2
+  serializers (#15) and the classic starters (#17), plus seven extra problems: Spring Batch 6 API,
+  ExecutionContext format, Spring Batch 6 metadata in existing databases, Jackson 3 property order, Spring Kafka 4
+  serializers, test slices / Testcontainers 2, and springdoc 3.
+- **Fixed for 4.2** (tag `v4.2-from-4.0`): the APIs deprecated for removal in 4.2, `KafkaProperties.build*Properties()`
+  → `KafkaConfigBuilder`, `RestTemplate` → `RestClient`, `TestRestTemplate` → `RestTestClient`, and `@Valid` on
+  order-line lists (Hibernate Validator 9.1).
 
-Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md) and [`docs/upgrade-4.0.md`](docs/upgrade-4.0.md)
-record the symptom, cause and fix of every trap (the 3.5 write-up also compares OpenRewrite's
-`UpgradeSpringBoot_3_5` recipe).
+Each fix is one commit. [`docs/upgrade-3.5.md`](docs/upgrade-3.5.md), [`docs/upgrade-4.0.md`](docs/upgrade-4.0.md)
+and [`docs/upgrade-4.2.md`](docs/upgrade-4.2.md) record the symptom, cause and fix of every trap (the 3.5 write-up
+also compares OpenRewrite's `UpgradeSpringBoot_3_5` recipe).
 
 ## Choosing the upgrade path: one jump or minor by minor?
 
@@ -119,6 +122,10 @@ Go **3.5 → 4.0 → 4.1 → 4.2**:
 4. **`spring-boot-properties-migrator`** at every step; remove it at the end.
 
 A small project with good tests can merge 4.0 → 4.2 into one step, but should still keep 3.5 → 4.0 separate.
+
+This branch merged 4.0 → 4.2 into one step: 4.0 had no deprecation warnings, and the bump to 4.2 compiled and
+passed `mvn verify` before any change, so no removed API was in use and a 4.1 checkpoint would only have shown
+the same warnings earlier. [`docs/upgrade-4.2.md`](docs/upgrade-4.2.md) has the details.
 
 ### 2.7 → 3.5
 
