@@ -9,16 +9,17 @@ import com.example.stockflow.dto.StockLevelResponse;
 import com.example.stockflow.repository.StockMovementRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -31,11 +32,12 @@ import static org.awaitility.Awaitility.await;
 /** create -> confirm -> Kafka event consumed -> audit StockMovement saved. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.report.output-dir=target/test-reports")
+@AutoConfigureTestRestTemplate
 @Testcontainers
 class SalesOrderFlowIT {
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15");
 
     @Container
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:3.7.0");
