@@ -7,15 +7,15 @@ import com.example.stockflow.dto.SalesOrderRequest;
 import com.example.stockflow.dto.SalesOrderResponse;
 import com.example.stockflow.dto.StockLevelResponse;
 import com.example.stockflow.repository.StockMovementRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
@@ -32,7 +32,7 @@ import static org.awaitility.Awaitility.await;
 /** create -> confirm -> Kafka event consumed -> audit StockMovement saved. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "app.report.output-dir=target/test-reports")
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @Testcontainers
 class SalesOrderFlowIT {
 
@@ -51,24 +51,33 @@ class SalesOrderFlowIT {
     }
 
     @Autowired
-    private TestRestTemplate restTemplate;
+    private RestTestClient restTestClient;
 
     @Autowired
     private StockMovementRepository stockMovementRepository;
+
+    /** Calls as "user" (HTTP Basic). */
+    private RestTestClient user;
+
+    @BeforeEach
+    void basicAuth() {
+        user = restTestClient.mutate().defaultHeaders(headers -> headers.setBasicAuth("user", "user")).build();
+    }
 
     @Test
     void confirmedOrderReservesStockAndIsAuditedThroughKafka() {
         int before = stockOf("SKU-003");
 
-        SalesOrderResponse created = user().postForObject("/api/sales-orders", order("SKU-003", 4),
-                SalesOrderResponse.class);
+        SalesOrderResponse created = create(order("SKU-003", 4));
         assertThat(created.getStatus()).isEqualTo(OrderStatus.DRAFT);
         assertThat(created.getLines().get(0).getUnitPrice().getAmount()).isEqualByComparingTo("12.50");
 
-        ResponseEntity<SalesOrderResponse> confirmed = user().postForEntity(
-                "/api/sales-orders/" + created.getId() + "/confirm", null, SalesOrderResponse.class);
-        assertThat(confirmed.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(confirmed.getBody().getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        SalesOrderResponse confirmed = user.post().uri("/api/sales-orders/{id}/confirm", created.getId())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(SalesOrderResponse.class)
+                .returnResult().getResponseBody();
+        assertThat(confirmed.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
         assertThat(stockOf("SKU-003")).isEqualTo(before - 4);
 
         String eventReference = "EVT-SO-" + created.getId() + "-CONFIRMED";
@@ -82,24 +91,38 @@ class SalesOrderFlowIT {
 
     @Test
     void confirmWithoutEnoughStockReturns409() {
-        SalesOrderResponse created = user().postForObject("/api/sales-orders", order("SKU-004", 1000),
-                SalesOrderResponse.class);
+        SalesOrderResponse created = create(order("SKU-004", 1000));
 
-        ResponseEntity<ErrorResponse> response = user().postForEntity(
-                "/api/sales-orders/" + created.getId() + "/confirm", null, ErrorResponse.class);
+        ErrorResponse error = user.post().uri("/api/sales-orders/{id}/confirm", created.getId())
+                .exchange()
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody(ErrorResponse.class)
+                .returnResult().getResponseBody();
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().getCode()).isEqualTo("INSUFFICIENT_STOCK");
-        assertThat(user().getForObject("/api/sales-orders/" + created.getId(), SalesOrderResponse.class)
+        assertThat(error.getCode()).isEqualTo("INSUFFICIENT_STOCK");
+        assertThat(user.get().uri("/api/sales-orders/{id}", created.getId())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(SalesOrderResponse.class)
+                .returnResult().getResponseBody()
                 .getStatus()).isEqualTo(OrderStatus.DRAFT);
     }
 
-    private TestRestTemplate user() {
-        return restTemplate.withBasicAuth("user", "user");
+    private SalesOrderResponse create(SalesOrderRequest request) {
+        return user.post().uri("/api/sales-orders")
+                .body(request)
+                .exchange()
+                .expectStatus().is2xxSuccessful()
+                .expectBody(SalesOrderResponse.class)
+                .returnResult().getResponseBody();
     }
 
     private int stockOf(String sku) {
-        StockLevelResponse[] levels = user().getForObject("/api/warehouses/HAN/stock", StockLevelResponse[].class);
+        StockLevelResponse[] levels = user.get().uri("/api/warehouses/HAN/stock")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(StockLevelResponse[].class)
+                .returnResult().getResponseBody();
         return Arrays.stream(levels).filter(l -> l.getSku().equals(sku)).findFirst()
                 .orElseThrow(IllegalStateException::new).getQuantity();
     }
