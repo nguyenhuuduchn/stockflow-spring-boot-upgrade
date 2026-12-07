@@ -3,6 +3,9 @@
 Warehouse inventory and order fulfillment sample, built **on purpose** with Spring Boot 2.7 APIs so it can be
 upgraded step by step to 3.5 and 4.2 (see [Why this code looks old](#why-this-code-looks-old)).
 
+Before upgrading your own project, audit it first: [`AUDIT-PROMPT.md`](AUDIT-PROMPT.md) is a copy-paste prompt for
+an AI coding agent, with the result it produces on this repo.
+
 Stack: Spring Boot 2.7.18, Java 11, Undertow, Spring Data JPA (Hibernate 5.6) + PostgreSQL + Flyway,
 Spring Kafka 2.9, Spring Batch 4.3, Spring Security 5.7 (WebSecurityConfigurerAdapter), RestTemplate + Apache
 HttpClient 4, MapStruct + Lombok, springdoc-openapi 1.7, Actuator + Prometheus.
