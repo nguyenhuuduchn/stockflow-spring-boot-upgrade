@@ -62,3 +62,11 @@ The full upgrade, one commit per problem, with the real error messages:
 
 - 2.7 → 3.5: tag `v3.5`, write-up `docs/upgrade-3.5.md`
 - 3.5 → 4.2: branch `upgrade/4.2`, write-up `docs/upgrade-4.2.md`
+
+## Need it done with proof?
+
+Got a long table, many modules, or no tests? I do Spring Boot upgrades with proof: the old and new versions run
+side by side on a copy of your data, and every difference is explained before anything goes to production.
+
+- LinkedIn: https://www.linkedin.com/in/duc-nguyen-huu-163b4510b/
+- Upwork: https://www.upwork.com/freelancers/~0143a9efe7bb1c8377
