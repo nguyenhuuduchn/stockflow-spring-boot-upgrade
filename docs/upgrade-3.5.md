@@ -48,7 +48,7 @@ app starts with `docker compose up -d && mvn spring-boot:run`, Swagger UI loads.
 |---|---|---|---|---|
 | 1 | `javax.*` → `jakarta.*` | compile error | `88bfbaa` | ✅ yes |
 | 2 | Java 11 → 17 | (prepared on 2.7) | `cff772e` | ✅ yes |
-| 3 | `WebSecurityConfigurerAdapter` | compile error | `73666a0` | ⚠️ compiles, but **loses users, passwords and roles** |
+| 3 | `WebSecurityConfigurerAdapter` | compile error | `73666a0` | ⚠️ compiles, but **drops users, passwords and roles: the app no longer starts** |
 | 4 | `@TypeDef` / hibernate-types-55 | compile error | `be5fb64` | ✅ yes (swapped to hypersistence-utils) |
 | 5 | shared `hibernate_sequence` | startup failure (schema validation) | `7e8ea5a` | ❌ no |
 | 6 | `spring.factories` auto-config | **silent** | `26b16eb` | ✅ yes (left the old file behind) |
@@ -122,7 +122,11 @@ app starts with `docker compose up -d && mvn spring-boot:run`, Swagger UI loads.
   The access rules are unchanged.
 - **OpenRewrite:** the filter chain was converted correctly, but the users became
   `new InMemoryUserDetailsManager(User.builder().username("admin").build())`: user `user` is gone, and so are all
-  passwords and roles. It compiles, so only a review or a security test catches it.
+  passwords and roles. It compiles, but a user without a password cannot be built, so the application no longer
+  starts: `IllegalArgumentException: Cannot pass null or empty values to constructor` while creating the
+  `InMemoryUserDetailsManager` bean. `@SpringBootTest` tests fail on context load; `@WebMvcTest` slice tests stay
+  green because the slice does not load `SecurityConfig` (see E2). (Re-checked 2026-12-10 with a dryRun of
+  rewrite-spring 6.37.1 on `v2.7-baseline`; an earlier version of this note said the users were lost silently.)
 
 ### #12 `JobBuilderFactory`, `StepBuilderFactory`, `@EnableBatchProcessing`
 - **Symptom:** `cannot find symbol: class JobBuilderFactory` (and `StepBuilderFactory`).
