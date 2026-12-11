@@ -69,6 +69,7 @@ Result:
 | — | Batch 6 chunk builder | deprecation warning | `cba9c56` | ❌ no |
 | — | Jackson 3 creator properties first | **silent** | `2dd9d7a` | ❌ no |
 | — | `@Valid` on a container | startup log warning | `30c76a0` | ❌ no |
+| — | Jackson 3 getter names (`getECommerce()`, `getxSource()`) | **silent** (none in StockFlow's DTOs) | `de86a9b` | ❌ no |
 
 ## The problems
 
@@ -217,6 +218,16 @@ Result:
 - **Cause:** Jackson 3 has parameter names built in, so `ErrorResponse(status, code, message, path)` became a
   creator, and `SORT_CREATOR_PROPERTIES_FIRST` moves its parameters to the front.
 - **Fix:** disable `SORT_CREATOR_PROPERTIES_FIRST`, plus a test that fails without the fix.
+
+### Jackson 3 getter names (extra, silent)
+- **Symptom:** none in StockFlow, whose DTOs have plain names. On a larger code base the same upgrade renamed
+  94 properties, and only a direct old-jar/new-jar comparison of every DTO found them.
+- **Cause:** Jackson 3 always uses standard bean naming. `getECommerce()` is `"ECommerce"` (Jackson 2:
+  `"ecommerce"`), `getURL()` is `"URL"` (`"url"`). A lower-case letter right after `get`/`set` is no longer an
+  accessor: `getxSource()`/`setxSource()` disappear from the JSON, in both directions.
+  `spring.jackson.use-jackson2-defaults` restores the order and the reading rules, but not the names.
+- **Fix:** `LegacyAccessorNaming` (Jackson 2's naming rule) registered in `JacksonConfig`.
+  `AccessorNamingJsonTest` writes and reads such getters; both tests fail without the strategy.
 
 ### `@Valid` on a container (extra)
 - **Symptom:** `HV000271: Using @Valid on a container (java.util.List) is deprecated.`
