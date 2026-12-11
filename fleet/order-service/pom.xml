@@ -29,6 +29,11 @@
       <artifactId>jakarta.jakartaee-api</artifactId>
       <version>10.0.0</version>
     </dependency>
+    <!-- Spring Data Redis 4.2 creates a JSON-B converter when it sees the JSON-B API -->
+    <dependency>
+      <groupId>org.eclipse</groupId>
+      <artifactId>yasson</artifactId>
+    </dependency>
   </dependencies>
   <build>
     <finalName>order-service</finalName>
