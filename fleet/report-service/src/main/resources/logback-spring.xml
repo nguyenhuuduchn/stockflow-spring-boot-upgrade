@@ -1,0 +1,9 @@
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/base.xml"/>
+  <!-- janino: audit at DEBUG only when AUDIT_DEBUG is set -->
+  <if condition='isDefined("AUDIT_DEBUG")'>
+    <then>
+      <logger name="audit" level="DEBUG"/>
+    </then>
+  </if>
+</configuration>
