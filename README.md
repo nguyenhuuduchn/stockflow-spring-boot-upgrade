@@ -4,7 +4,8 @@ Warehouse inventory and order fulfillment sample, built **on purpose** with Spri
 upgraded step by step to 3.5 and 4.2 (see [Why this code looks old](#why-this-code-looks-old)).
 
 Before upgrading your own project, audit it first: [`AUDIT-PROMPT.md`](AUDIT-PROMPT.md) is a copy-paste prompt for
-an AI coding agent, with the result it produces on this repo.
+an AI coding agent, with the result it produces on this repo. Then follow the one-page
+[`MIGRATION-CHECKLIST.md`](MIGRATION-CHECKLIST.md): greps, route, the loop for every hop, silent traps, handover.
 
 Stack: Spring Boot 2.7.18, Java 11, Undertow, Spring Data JPA (Hibernate 5.6) + PostgreSQL + Flyway,
 Spring Kafka 2.9, Spring Batch 4.3, Spring Security 5.7 (WebSecurityConfigurerAdapter), RestTemplate + Apache
