@@ -20,6 +20,12 @@
   </properties>
   <dependencyManagement>
     <dependencies>
+      <!-- Boot 4.2 no longer manages janino: keep the version 4.0 gave us -->
+      <dependency>
+        <groupId>org.codehaus.janino</groupId>
+        <artifactId>janino</artifactId>
+        <version>3.1.12</version>
+      </dependency>
       <dependency>
         <groupId>com.example.fleet</groupId>
         <artifactId>audit-starter</artifactId>
